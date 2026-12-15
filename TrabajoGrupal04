@@ -1,0 +1,377 @@
+package www.cibertec;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class Apartado extends JFrame {
+
+    // Componentes
+    private JComboBox<String> comboModelo;
+    private JTextField txtAdelanto;
+    private JTextField txtAbonoSemanal;
+    private JTextArea txtResultado;
+
+    private JButton btnApartar;
+    private JButton btnAbonar;
+    private JButton btnPlan;
+    private JButton btnResumen;
+    private JButton btnBorrar;
+
+    // Variables globales
+    private String modeloApartado = "";
+    private double precio = 0;
+    private double adelanto = 0;
+    private double saldo = 0;
+    private double abonoSemanal = 0;
+
+    private double totalAdelantos = 0;
+    private double totalAbonos = 0;
+
+    private int numeroApartados = 0;
+    private int numeroAbonos = 0;
+
+    private boolean apartadoActivo = false;
+
+    public Apartado() {
+
+        setTitle("Apartado");
+        setSize(600, 430);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(null);
+        setResizable(false);
+
+        // Etiqueta modelo
+        JLabel lblModelo = new JLabel("Modelo");
+        lblModelo.setBounds(15, 20, 100, 25);
+        add(lblModelo);
+
+        // ComboBox
+        String[] modelos = {
+            "Suavestar",
+            "Springwall",
+            "Paraiso",
+            "Drimer",
+            "Cisne"
+        };
+
+        comboModelo = new JComboBox<>(modelos);
+        comboModelo.setBounds(120, 20, 140, 27);
+        comboModelo.setSelectedItem("Paraiso");
+        add(comboModelo);
+
+        // Adelanto
+        JLabel lblAdelanto = new JLabel("Adelanto");
+        lblAdelanto.setBounds(15, 60, 100, 25);
+        add(lblAdelanto);
+
+        txtAdelanto = new JTextField();
+        txtAdelanto.setBounds(120, 60, 140, 27);
+        add(txtAdelanto);
+
+        // Abono semanal
+        JLabel lblAbono = new JLabel("Abono semanal");
+        lblAbono.setBounds(15, 100, 110, 25);
+        add(lblAbono);
+
+        txtAbonoSemanal = new JTextField();
+        txtAbonoSemanal.setBounds(120, 100, 140, 27);
+        add(txtAbonoSemanal);
+
+        // Botones
+        btnApartar = new JButton("Apartar");
+        btnApartar.setBounds(450, 20, 115, 28);
+        add(btnApartar);
+
+        btnAbonar = new JButton("Abonar");
+        btnAbonar.setBounds(450, 60, 115, 28);
+        add(btnAbonar);
+
+        btnPlan = new JButton("Plan");
+        btnPlan.setBounds(450, 100, 115, 28);
+        add(btnPlan);
+
+        btnResumen = new JButton("Resumen");
+        btnResumen.setBounds(450, 140, 115, 28);
+        add(btnResumen);
+
+        btnBorrar = new JButton("Borrar");
+        btnBorrar.setBounds(450, 180, 115, 28);
+        add(btnBorrar);
+
+        // Área de resultados
+        txtResultado = new JTextArea();
+        txtResultado.setEditable(false);
+        txtResultado.setFont(new Font("Monospaced", Font.PLAIN, 12));
+
+        JScrollPane scroll = new JScrollPane(txtResultado);
+        scroll.setBounds(15, 230, 550, 145);
+        add(scroll);
+
+        // Eventos
+        btnApartar.addActionListener(e -> apartar());
+        btnAbonar.addActionListener(e -> abonar());
+        btnPlan.addActionListener(e -> mostrarPlan());
+        btnResumen.addActionListener(e -> mostrarResumen());
+        btnBorrar.addActionListener(e -> borrar());
+    }
+
+    // Precio de cada colchón
+    private double obtenerPrecio(String modelo) {
+
+        switch (modelo) {
+
+            case "Suavestar":
+                return 650.00;
+
+            case "Springwall":
+                return 850.00;
+
+            case "Paraiso":
+                return 479.00;
+
+            case "Drimer":
+                return 720.00;
+
+            case "Cisne":
+                return 550.00;
+
+            default:
+                return 0;
+        }
+    }
+
+    // BOTÓN APARTAR
+    private void apartar() {
+
+        try {
+
+            if (apartadoActivo && saldo > 0) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Ya existe un apartado activo.\n"
+                    + "Termine de pagarlo antes de crear otro."
+                );
+                return;
+            }
+
+            String modelo = comboModelo.getSelectedItem().toString();
+
+            double nuevoAdelanto =
+                Double.parseDouble(txtAdelanto.getText().trim());
+
+            double nuevoAbono =
+                Double.parseDouble(txtAbonoSemanal.getText().trim());
+
+            double nuevoPrecio = obtenerPrecio(modelo);
+
+            // Validaciones
+            if (!Double.isFinite(nuevoAdelanto)
+                    || !Double.isFinite(nuevoAbono)
+                    || nuevoAdelanto <= 0
+                    || nuevoAbono <= 0) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Ingrese cantidades válidas mayores que cero."
+                );
+                return;
+            }
+
+            double minimo = nuevoPrecio * 0.20;
+
+            if (nuevoAdelanto < minimo) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    String.format(
+                        "ERROR: El adelanto debe ser mínimo el 20%%.\n"
+                        + "Adelanto mínimo: S/ %.2f",
+                        minimo
+                    ),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            if (nuevoAdelanto > nuevoPrecio) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El adelanto no puede superar el precio."
+                );
+                return;
+            }
+
+            // Guardar datos
+            modeloApartado = modelo;
+            precio = nuevoPrecio;
+            adelanto = nuevoAdelanto;
+            abonoSemanal = nuevoAbono;
+
+            saldo = precio - adelanto;
+
+            numeroApartados++;
+            totalAdelantos += adelanto;
+
+            apartadoActivo = saldo > 0;
+
+            txtResultado.append(
+                "APARTADO N° " + numeroApartados + "\n"
+                + "Modelo   : " + modeloApartado + "\n"
+                + String.format("Precio   : S/ %.2f\n", precio)
+                + String.format("Adelanto : S/ %.2f\n", adelanto)
+                + String.format("Saldo    : S/ %.2f\n", saldo)
+                + String.format(
+                    "Abono    : S/ %.2f por semana\n",
+                    abonoSemanal
+                )
+                + "----------------------------------------\n"
+            );
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Colchón apartado correctamente."
+            );
+
+        } catch (NumberFormatException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Ingrese números válidos en adelanto y abono semanal.",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    // BOTÓN ABONAR
+    private void abonar() {
+
+        if (!apartadoActivo) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "No existe un apartado pendiente de pago."
+            );
+            return;
+        }
+
+        double pago = Math.min(abonoSemanal, saldo);
+
+        saldo = Math.max(0, saldo - pago);
+
+        numeroAbonos++;
+        totalAbonos += pago;
+
+        txtResultado.append(
+            "ABONO N° " + numeroAbonos + "\n"
+            + "Modelo        : " + modeloApartado + "\n"
+            + String.format("Pago realizado: S/ %.2f\n", pago)
+            + String.format("Saldo actual  : S/ %.2f\n", saldo)
+            + "----------------------------------------\n"
+        );
+
+        if (saldo == 0) {
+
+            apartadoActivo = false;
+
+            JOptionPane.showMessageDialog(
+                this,
+                "¡Felicitaciones!\n"
+                + "El colchón ha sido pagado completamente."
+            );
+        } else {
+
+            JOptionPane.showMessageDialog(
+                this,
+                String.format(
+                    "Abono realizado correctamente.\n"
+                    + "Saldo pendiente: S/ %.2f",
+                    saldo
+                )
+            );
+        }
+    }
+
+    // BOTÓN PLAN
+    private void mostrarPlan() {
+
+        if (!apartadoActivo) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "No existe un apartado pendiente."
+            );
+            return;
+        }
+
+        int semanas = (int) Math.ceil(saldo / abonoSemanal);
+
+        txtResultado.append(
+            "PLAN DE PAGOS\n"
+            + "Modelo : " + modeloApartado + "\n"
+            + String.format("Saldo pendiente : S/ %.2f\n", saldo)
+            + String.format("Abono semanal   : S/ %.2f\n", abonoSemanal)
+            + "Semanas restantes: " + semanas + "\n"
+            + "----------------------------------------\n"
+        );
+
+        JOptionPane.showMessageDialog(
+            this,
+            "Terminará de pagar en "
+            + semanas + " semana(s)."
+        );
+    }
+
+    // BOTÓN RESUMEN
+    private void mostrarResumen() {
+
+        double totalRecibido = totalAdelantos + totalAbonos;
+
+        txtResultado.append(
+            "RESUMEN GENERAL\n"
+            + "Apartados registrados : " + numeroApartados + "\n"
+            + "Abonos realizados     : " + numeroAbonos + "\n"
+            + String.format(
+                "Total adelantos       : S/ %.2f\n",
+                totalAdelantos
+            )
+            + String.format(
+                "Total abonos          : S/ %.2f\n",
+                totalAbonos
+            )
+            + String.format(
+                "TOTAL RECIBIDO        : S/ %.2f\n",
+                totalRecibido
+            )
+            + "----------------------------------------\n"
+        );
+    }
+
+    // BOTÓN BORRAR
+    private void borrar() {
+
+        txtAdelanto.setText("");
+        txtAbonoSemanal.setText("");
+        txtResultado.setText("");
+
+        comboModelo.setSelectedItem("Paraiso");
+
+        // No borra los registros ni el dinero acumulado.
+        txtAdelanto.requestFocus();
+    }
+
+    // MÉTODO PRINCIPAL
+    public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(() -> {
+
+            Apartado ventana = new Apartado();
+            ventana.setVisible(true);
+
+        });
+    }
+}
