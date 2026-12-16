@@ -1,0 +1,718 @@
+package www.cibertec;
+
+import javax.swing.*;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
+
+public class Apartado extends JFrame {
+
+    // =====================================
+    // COMPONENTES
+    // =====================================
+
+    private JComboBox<String> comboModelo;
+
+    private JTextField txtAdelanto;
+    private JTextField txtAbonoSemanal;
+
+    private JTextArea txtResultado;
+
+    private JButton btnApartar;
+    private JButton btnAbonar;
+    private JButton btnPlan;
+    private JButton btnResumen;
+    private JButton btnBorrar;
+
+    // =====================================
+    // MODELOS Y PRECIOS
+    // =====================================
+
+    private final String[] modelos = {
+        "Suavestar",
+        "Springwall",
+        "Paraiso",
+        "Drimer",
+        "Cisne"
+    };
+
+    private final double[] precios = {
+        499.00,
+        679.00,
+        479.00,
+        749.00,
+        389.00
+    };
+
+    // =====================================
+    // VARIABLES GLOBALES
+    // =====================================
+
+    private String modeloUltimoApartado = "";
+
+    private double precioUltimoApartado = 0;
+    private double adelantoUltimoApartado = 0;
+
+    private double saldoUltimoApartado = 0;
+    private double abonoUltimoApartado = 0;
+
+    private int cantidadApartados = 0;
+    private int cantidadAbonos = 0;
+
+    private double totalAdelantos = 0;
+    private double totalAbonos = 0;
+
+    // =====================================
+    // CONSTRUCTOR
+    // =====================================
+
+    public Apartado() {
+
+        setTitle("Apartado");
+
+        setSize(600, 430);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        setLocationRelativeTo(null);
+
+        setLayout(null);
+
+        setResizable(false);
+
+        // MODELO
+
+        JLabel lblModelo = new JLabel("Modelo");
+        lblModelo.setBounds(15, 20, 100, 25);
+        add(lblModelo);
+
+        comboModelo = new JComboBox<>(modelos);
+        comboModelo.setBounds(120, 20, 140, 27);
+        comboModelo.setSelectedItem("Paraiso");
+        add(comboModelo);
+
+        // ADELANTO
+
+        JLabel lblAdelanto = new JLabel("Adelanto");
+        lblAdelanto.setBounds(15, 60, 100, 25);
+        add(lblAdelanto);
+
+        txtAdelanto = new JTextField();
+        txtAdelanto.setBounds(120, 60, 140, 27);
+        add(txtAdelanto);
+
+        // ABONO SEMANAL
+
+        JLabel lblAbono = new JLabel("Abono semanal");
+        lblAbono.setBounds(15, 100, 110, 25);
+        add(lblAbono);
+
+        txtAbonoSemanal = new JTextField();
+        txtAbonoSemanal.setBounds(120, 100, 140, 27);
+        add(txtAbonoSemanal);
+
+        // BOTONES
+
+        btnApartar = new JButton("Apartar");
+        btnApartar.setBounds(450, 20, 115, 28);
+        add(btnApartar);
+
+        btnAbonar = new JButton("Abonar");
+        btnAbonar.setBounds(450, 60, 115, 28);
+        add(btnAbonar);
+
+        btnPlan = new JButton("Plan");
+        btnPlan.setBounds(450, 100, 115, 28);
+        add(btnPlan);
+
+        btnResumen = new JButton("Resumen");
+        btnResumen.setBounds(450, 140, 115, 28);
+        add(btnResumen);
+
+        btnBorrar = new JButton("Borrar");
+        btnBorrar.setBounds(450, 180, 115, 28);
+        add(btnBorrar);
+
+        // ÁREA DE RESULTADOS
+
+        txtResultado = new JTextArea();
+
+        txtResultado.setEditable(false);
+
+        txtResultado.setFont(
+            new Font("Monospaced", Font.PLAIN, 12)
+        );
+
+        JScrollPane scroll = new JScrollPane(txtResultado);
+
+        scroll.setBounds(15, 230, 550, 145);
+
+        add(scroll);
+
+        // EVENTOS
+
+        btnApartar.addActionListener(e -> apartar());
+
+        btnAbonar.addActionListener(e -> abonar());
+
+        btnPlan.addActionListener(e -> mostrarPlan());
+
+        btnResumen.addActionListener(e -> mostrarResumen());
+
+        btnBorrar.addActionListener(e -> borrar());
+    }
+
+    // =====================================
+    // FORMATO DE DINERO
+    // =====================================
+
+    private String dinero(double cantidad) {
+
+        return String.format(
+            Locale.US,
+            "S/ %.2f",
+            cantidad
+        );
+    }
+
+    // =====================================
+    // LEER IMPORTE
+    // =====================================
+
+    private double leerImporte(String texto) {
+
+        BigDecimal valor = new BigDecimal(
+            texto.trim().replace(",", ".")
+        );
+
+        valor = valor.setScale(
+            2,
+            RoundingMode.UNNECESSARY
+        );
+
+        return valor.doubleValue();
+    }
+
+    // =====================================
+    // REDONDEAR
+    // =====================================
+
+    private double redondear(double valor) {
+
+        return Math.round(valor * 100.0) / 100.0;
+    }
+
+    // =====================================
+    // OBTENER PRECIO
+    // =====================================
+
+    private double obtenerPrecio(int posicion) {
+
+        return precios[posicion];
+    }
+
+    // =====================================
+    // MOSTRAR RESULTADOS
+    // =====================================
+
+    private void mostrar(String texto) {
+
+        txtResultado.append(texto);
+
+        txtResultado.setCaretPosition(
+            txtResultado.getDocument().getLength()
+        );
+    }
+
+    // =====================================
+    // TAREA 1: BOTÓN APARTAR
+    // =====================================
+
+    private void apartar() {
+
+        // VERIFICAR APARTADO PENDIENTE
+
+        if (cantidadApartados > 0 &&
+            saldoUltimoApartado > 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Primero debe terminar de pagar "
+                + "el apartado anterior."
+            );
+
+            return;
+        }
+
+        try {
+
+            // OBTENER MODELO
+
+            int posicion = comboModelo.getSelectedIndex();
+
+            String modelo = modelos[posicion];
+
+            // OBTENER PRECIO
+
+            double precio = obtenerPrecio(posicion);
+
+            // LEER ADELANTO
+
+            double adelanto = leerImporte(
+                txtAdelanto.getText()
+            );
+
+            // LEER ABONO SEMANAL
+
+            double abonoSemanal = leerImporte(
+                txtAbonoSemanal.getText()
+            );
+
+            // VALIDAR CANTIDADES
+
+            if (!Double.isFinite(adelanto) ||
+                !Double.isFinite(abonoSemanal)) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Ingrese cantidades válidas."
+                );
+
+                return;
+            }
+
+            // CALCULAR ADELANTO MÍNIMO
+
+            double adelantoMinimo = redondear(
+                precio * 0.20
+            );
+
+            // VALIDAR 20 %
+
+            if (adelanto < adelantoMinimo) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El adelanto mínimo es "
+                    + dinero(adelantoMinimo) + ".",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+
+                return;
+            }
+
+            // VALIDAR PRECIO
+
+            if (adelanto > precio) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El adelanto no puede superar "
+                    + "el precio del colchón.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+
+                return;
+            }
+
+            // VALIDAR ABONO SEMANAL
+
+            if (abonoSemanal <= 0) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El abono debe ser mayor que 0.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+
+                return;
+            }
+
+            // CALCULAR SALDO
+
+            double saldo = redondear(
+                precio - adelanto
+            );
+
+            // GUARDAR VARIABLES GLOBALES
+
+            modeloUltimoApartado = modelo;
+
+            precioUltimoApartado = precio;
+
+            adelantoUltimoApartado = adelanto;
+
+            saldoUltimoApartado = saldo;
+
+            abonoUltimoApartado = abonoSemanal;
+
+            cantidadApartados++;
+
+            totalAdelantos = redondear(
+                totalAdelantos + adelanto
+            );
+
+            // MOSTRAR APARTADO
+
+            mostrar(
+                "APARTADO N° " + cantidadApartados + "\n"
+                + "Modelo   : " + modeloUltimoApartado + "\n"
+                + "Precio   : " + dinero(precio) + "\n"
+                + "Adelanto : " + dinero(adelanto) + "\n"
+                + "Saldo    : " + dinero(saldo) + "\n"
+                + "Abono    : " + dinero(abonoSemanal)
+                + " por semana\n"
+                + "----------------------------------------\n"
+            );
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Apartado registrado correctamente."
+            );
+
+        } catch (NumberFormatException |
+                 ArithmeticException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Ingrese cantidades válidas "
+                + "con máximo dos decimales.",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    // =====================================
+    // TAREA 2: BOTÓN ABONAR
+    // =====================================
+
+    private void abonar() {
+
+        // VERIFICAR SALDO
+
+        if (saldoUltimoApartado <= 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "No hay saldo pendiente."
+            );
+
+            return;
+        }
+
+        // PREGUNTAR CUÁNTO ABONA
+
+        while (true) {
+
+            double sugerido = Math.min(
+                abonoUltimoApartado,
+                saldoUltimoApartado
+            );
+
+            String respuesta = JOptionPane.showInputDialog(
+                this,
+                "¿Cuánto abona?\n"
+                + "Saldo: " + dinero(saldoUltimoApartado),
+                String.format(
+                    Locale.US,
+                    "%.2f",
+                    sugerido
+                )
+            );
+
+            // CANCELAR SIN COBRAR
+
+            if (respuesta == null) {
+
+                return;
+            }
+
+            double abono;
+
+            try {
+
+                abono = leerImporte(respuesta);
+
+            } catch (NumberFormatException |
+                     ArithmeticException ex) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El abono debe ser de S/ 0.01 a "
+                    + dinero(saldoUltimoApartado) + ".",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+
+                continue;
+            }
+
+            // VALIDAR ABONO
+
+            if (!Double.isFinite(abono) ||
+                abono < 0.01 ||
+                abono > saldoUltimoApartado) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "El abono debe ser de S/ 0.01 a "
+                    + dinero(saldoUltimoApartado) + ".",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+
+                continue;
+            }
+
+            // GUARDAR SALDO ANTERIOR
+
+            double saldoAntes = saldoUltimoApartado;
+
+            // DESCONTAR ABONO
+
+            saldoUltimoApartado = redondear(
+                saldoUltimoApartado - abono
+            );
+
+            cantidadAbonos++;
+
+            totalAbonos = redondear(
+                totalAbonos + abono
+            );
+
+            // MOSTRAR RESULTADO
+
+            mostrar(
+                "ABONO\n"
+                + "Saldo antes : " + dinero(saldoAntes) + "\n"
+                + "Abona       : " + dinero(abono) + "\n"
+                + "Saldo ahora : "
+                + dinero(saldoUltimoApartado) + "\n"
+                + "----------------------------------------\n"
+            );
+
+            // VERIFICAR PAGO COMPLETO
+
+            if (saldoUltimoApartado == 0) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "¡Colchón pagado! Ya puede llevarlo."
+                );
+            }
+
+            return;
+        }
+    }
+    
+    // =====================================
+    // TAREA 3: BOTÓN PLAN
+    // =====================================
+
+    private void mostrarPlan() {
+
+        // PASO 1: VERIFICAR SALDO
+
+        if (saldoUltimoApartado <= 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "No hay saldo pendiente."
+            );
+
+            return;
+        }
+
+        // PASO 2: COPIAR SALDO
+        // NO MODIFICAR LA VARIABLE GLOBAL
+
+        double saldoTemporal = saldoUltimoApartado;
+
+        int semana = 0;
+
+        StringBuilder plan = new StringBuilder();
+
+        plan.append("PLAN DE PAGOS\n");
+
+        plan.append(
+            String.format(
+                "%-8s %-13s %-13s\n",
+                "Semana",
+                "Abono",
+                "Saldo"
+            )
+        );
+
+        // PASO 3: CALCULAR PAGOS SEMANALES
+
+        while (saldoTemporal > 0) {
+
+            semana++;
+
+            // CALCULAR ABONO DE LA SEMANA
+
+            double pago = Math.min(
+                abonoUltimoApartado,
+                saldoTemporal
+            );
+
+            // RESTAR DEL SALDO TEMPORAL
+
+            saldoTemporal = redondear(
+                saldoTemporal - pago
+            );
+
+            // MOSTRAR CADA SEMANA
+
+            plan.append(
+                String.format(
+                    Locale.US,
+                    "%-8d S/ %-10.2f S/ %.2f\n",
+                    semana,
+                    pago,
+                    saldoTemporal
+                )
+            );
+        }
+
+        // PASO 4: MOSTRAR SEMANAS TOTALES
+
+        plan.append(
+            "Termina en " + semana + " semanas.\n"
+        );
+
+        plan.append(
+            "----------------------------------------\n"
+        );
+
+        // SOLO MOSTRAR
+        // NO MODIFICA SALDO GLOBAL
+
+        mostrar(plan.toString());
+    }
+
+    // =====================================
+    // TAREA 4: BOTÓN RESUMEN
+    // =====================================
+
+    private void mostrarResumen() {
+
+        // PASO 1: VERIFICAR APARTADOS
+
+        if (cantidadApartados == 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Aún no hay apartados."
+            );
+
+            return;
+        }
+
+        // PASO 2: CALCULAR SEMANAS RESTANTES
+
+        int semanas = 0;
+
+        if (saldoUltimoApartado > 0 &&
+            abonoUltimoApartado > 0) {
+
+            semanas = (int) Math.ceil(
+                saldoUltimoApartado / abonoUltimoApartado
+            );
+        }
+
+        // PASO 3: CREAR RESUMEN
+
+        StringBuilder resumen = new StringBuilder();
+
+        resumen.append("RESUMEN DE APARTADOS\n");
+
+        resumen.append(
+            "Apartados     : "
+            + cantidadApartados + "\n"
+        );
+
+        resumen.append(
+            "Saldo último  : "
+            + dinero(saldoUltimoApartado) + "\n"
+        );
+
+        resumen.append(
+            "Faltan        : "
+            + semanas + " semanas\n"
+        );
+
+        // PASO 4: MOSTRAR ADELANTOS MÍNIMOS
+
+        resumen.append("Adelanto mínimo:\n");
+
+        for (int i = 0; i < modelos.length; i++) {
+
+            double minimo = redondear(
+                precios[i] * 0.20
+            );
+
+            resumen.append(
+                String.format(
+                    "  %-12s %s\n",
+                    modelos[i],
+                    dinero(minimo)
+                )
+            );
+        }
+
+        resumen.append(
+            "----------------------------------------\n"
+        );
+
+        // SOLO MOSTRAR
+        // NO MODIFICA VARIABLES GLOBALES
+
+        mostrar(resumen.toString());
+    }
+
+    // =====================================
+    // BOTÓN BORRAR
+    // =====================================
+
+    private void borrar() {
+
+        // LIMPIAR CAMPOS
+
+        txtAdelanto.setText("");
+
+        txtAbonoSemanal.setText("");
+
+        // LIMPIAR RESULTADOS
+
+        txtResultado.setText("");
+
+        // RESTABLECER MODELO
+
+        comboModelo.setSelectedItem("Paraiso");
+
+        // CONSERVAR LOS DATOS GLOBALES
+
+        txtAdelanto.requestFocus();
+    }
+
+    // =====================================
+    // MÉTODO PRINCIPAL
+    // =====================================
+
+    public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(() -> {
+
+            Apartado ventana = new Apartado();
+
+            ventana.setVisible(true);
+
+        });
+    }
+}
